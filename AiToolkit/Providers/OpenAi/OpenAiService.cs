@@ -76,8 +76,10 @@ public class OpenAiService : IAiService
             ?? throw new ArgumentException(
                 $"Unknown OpenAI model '{request.Model}'. See OpenAiModels.All for supported models.");
 
-        if (!model.SupportsSampling && (request.Temperature is not null || request.TopP is not null))
-            throw new NotSupportedException($"{model.Id} does not support Temperature or TopP.");
+        if (!model.AllowsSampling(request.ReasoningEffort) && (request.Temperature is not null || request.TopP is not null))
+            throw new NotSupportedException(model.SupportsSamplingWithoutReasoning
+                ? $"{model.Id} only supports Temperature or TopP when ReasoningEffort is None."
+                : $"{model.Id} does not support Temperature or TopP.");
 
         if (request.Temperature > 2f)
             throw new ArgumentOutOfRangeException(nameof(request.Temperature), "OpenAI requires Temperature to be between 0 and 2.");
@@ -103,9 +105,11 @@ public class OpenAiService : IAiService
             {
                 ReasoningEffortLevel = effort switch
                 {
+                    ReasoningEffort.None => ResponseReasoningEffortLevel.None,
                     ReasoningEffort.Low => ResponseReasoningEffortLevel.Low,
                     ReasoningEffort.Medium => ResponseReasoningEffortLevel.Medium,
-                    _ => ResponseReasoningEffortLevel.High,
+                    ReasoningEffort.High => ResponseReasoningEffortLevel.High,
+                    _ => throw new ArgumentOutOfRangeException(nameof(request), $"Unknown reasoning effort '{effort}'."),
                 }
             };
         }

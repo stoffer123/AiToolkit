@@ -31,7 +31,7 @@ public static class OpenAiModels
     /// <summary>All supported OpenAI models.</summary>
     public static IReadOnlyList<ModelInfo> All { get; } =
     [
-        new(Gpt6Luna,  SupportsSampling: false, SupportsReasoning: true),
+        new(Gpt6Luna,  SupportsSampling: false, SupportsReasoning: true, SupportsSamplingWithoutReasoning: true),
         new(Gpt6Sol,   SupportsSampling: false, SupportsReasoning: true),
         new(Gpt55,     SupportsSampling: false, SupportsReasoning: true),
         new(Gpt41,     SupportsSampling: true,  SupportsReasoning: false, Gpt4Shutdown),

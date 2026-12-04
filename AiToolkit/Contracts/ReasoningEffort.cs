@@ -14,6 +14,11 @@ namespace AiToolkit.Contracts
     /// </remarks>
     public enum ReasoningEffort
     {
+        /// <summary>
+        /// No reasoning. The model answers directly, which is fastest and cheapest.
+        /// On models that support it, sampling parameters such as Temperature are allowed.
+        /// </summary>
+        None,
         /// <summary>Minimal reasoning. Fastest and cheapest.</summary>
         Low,
         /// <summary>Balanced reasoning. A sensible default.</summary>
