@@ -35,6 +35,26 @@ namespace AiToolkit.Contracts
         Task<string> GetResponseAsync(AiRequest request, CancellationToken ct = default);
 
         /// <summary>
+        /// Sends the request to the model and returns the generated text together with
+        /// the tokens used and the time taken.
+        /// </summary>
+        /// <remarks>
+        /// Use this instead of <see cref="GetResponseAsync"/> when you need to measure calls,
+        /// for example to compare settings on speed and price.
+        /// </remarks>
+        /// <param name="request">The request to send. Build one with <c>PromptBuilder</c>.</param>
+        /// <param name="ct">Token used to cancel the request.</param>
+        /// <returns>The reply, the token usage and the duration.</returns>
+        /// <exception cref="ArgumentException">The model is unknown to this provider.</exception>
+        /// <exception cref="NotSupportedException">
+        /// The request uses a parameter the selected model does not support.
+        /// </exception>
+        /// <exception cref="InvalidOperationException">
+        /// The response was incomplete, for example because the output token limit was reached.
+        /// </exception>
+        Task<AiResult> GetResultAsync(AiRequest request, CancellationToken ct = default);
+
+        /// <summary>
         /// Sends the request to the model and returns the generated text piece by piece,
         /// as it is produced.
         /// </summary>

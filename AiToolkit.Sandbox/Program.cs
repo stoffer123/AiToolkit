@@ -68,5 +68,9 @@ AiRequest request = new PromptBuilder(OpenAiModels.Gpt6Luna)
         """)
     .Build();
 
-string answer = await ai.GetResponseAsync(request);
-Console.WriteLine(answer);
+AiResult result = await ai.GetResultAsync(request);
+Console.WriteLine(result.Text);
+Console.WriteLine();
+Console.WriteLine($"Model: {result.Model}, time: {result.Duration.TotalSeconds:F1} s");
+Console.WriteLine($"Tokens: {result.Usage.InputTokens} in, {result.Usage.OutputTokens} out " +
+    $"(of which {result.Usage.ReasoningTokens} reasoning), {result.Usage.TotalTokens} total");

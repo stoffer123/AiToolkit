@@ -1,5 +1,6 @@
 ﻿using AiToolkit.Contracts;
 using OpenAI.Responses;
+using System.Diagnostics;
 using System.Runtime.CompilerServices;
 
 namespace AiToolkit.Providers.OpenAI;
@@ -33,16 +34,31 @@ public class OpenAiService : IAiService
     /// <inheritdoc/>
     public async Task<string> GetResponseAsync(AiRequest request, CancellationToken ct = default)
     {
+        AiResult result = await GetResultAsync(request, ct);
+        return result.Text;
+    }
+
+    /// <inheritdoc/>
+    public async Task<AiResult> GetResultAsync(AiRequest request, CancellationToken ct = default)
+    {
         Validate(request);
         CreateResponseOptions options = ToOptions(request);
 
+        var stopwatch = Stopwatch.StartNew();
         ResponseResult response = await _client.CreateResponseAsync(options, ct);
+        stopwatch.Stop();
 
         if (response.Status == ResponseStatus.Incomplete)
             throw new InvalidOperationException(
                 $"The response was incomplete: {response.IncompleteStatusDetails?.Reason}");
 
-        return response.GetOutputText();
+        var usage = new TokenUsage(
+            InputTokens: response.Usage?.InputTokenCount ?? 0,
+            OutputTokens: response.Usage?.OutputTokenCount ?? 0,
+            ReasoningTokens: response.Usage?.OutputTokenDetails?.ReasoningTokenCount ?? 0,
+            CachedInputTokens: response.Usage?.InputTokenDetails?.CachedTokenCount ?? 0);
+
+        return new AiResult(response.GetOutputText(), response.Model ?? request.Model, usage, stopwatch.Elapsed);
     }
 
     /// <inheritdoc/>
