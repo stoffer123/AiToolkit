@@ -26,6 +26,12 @@ public static class OpenAiModels
     /// <summary>Non-reasoning model. Deprecated; removed 2027-01-14.</summary>
     public const string Gpt4oMini = "gpt-4o-mini";
 
+    /// <summary>Small, low-cost embedding model with 1536 dimensions.</summary>
+    public const string TextEmbedding3Small = "text-embedding-3-small";
+
+    /// <summary>Larger embedding model with 3072 dimensions. Better quality, higher cost.</summary>
+    public const string TextEmbedding3Large = "text-embedding-3-large";
+
     private static readonly DateOnly Gpt4Shutdown = new(2027, 1, 14);
 
     /// <summary>All supported OpenAI models.</summary>
@@ -42,4 +48,15 @@ public static class OpenAiModels
     /// <summary>Finds a model by ID, or returns <see langword="null"/> if it is not supported.</summary>
     public static ModelInfo? Find(string id) =>
         All.FirstOrDefault(m => m.Id == id);
+
+    /// <summary>All supported OpenAI embedding models, used by <see cref="OpenAiEmbeddingService"/>.</summary>
+    public static IReadOnlyList<EmbeddingModelInfo> EmbeddingModels { get; } =
+    [
+        new(TextEmbedding3Small, Dimensions: 1536),
+        new(TextEmbedding3Large, Dimensions: 3072),
+    ];
+
+    /// <summary>Finds an embedding model by ID, or returns <see langword="null"/> if it is not supported.</summary>
+    public static EmbeddingModelInfo? FindEmbeddingModel(string id) =>
+        EmbeddingModels.FirstOrDefault(m => m.Id == id);
 }

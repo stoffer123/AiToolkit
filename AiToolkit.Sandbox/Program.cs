@@ -2,6 +2,8 @@
 using AiToolkit.Contracts;
 using AiToolkit.Providers.OpenAI;
 using Microsoft.Extensions.Configuration;
+using AiToolkit.Embeddings;
+using OpenAI.Embeddings;
 using OpenAI.Responses;
 
 var config = new ConfigurationBuilder()
@@ -13,6 +15,32 @@ string openAiApiKey = config["OpenAI:ApiKey"]
     ?? throw new InvalidOperationException("OpenAI API key is missing. Set 'OpenAI:ApiKey' in user secrets.");
 
 IAiService ai = new OpenAiService(new ResponsesClient(openAiApiKey));
+
+// Run with "dotnet run -- embeddings" to try embeddings instead of the meal planner
+if (args.Contains("embeddings"))
+{
+    IEmbeddingService embeddings = new OpenAiEmbeddingService(
+        new EmbeddingClient(OpenAiModels.TextEmbedding3Small, openAiApiKey));
+
+    string question = "Får jeg noget ekstra, når vi ligger i felten en uge?";
+    string[] texts =
+    [
+        "Ved tjeneste uden for garnisonen ydes et tillæg pr. påbegyndt døgn.",
+        "Kantinen har åbent fra kl. 7 til kl. 15 på hverdage.",
+        "§ 12. Konstabler i udsendelse har ret til frihed efter hjemkomst.",
+    ];
+
+    float[] questionVector = await embeddings.EmbedAsync(question);
+    IReadOnlyList<float[]> textVectors = await embeddings.EmbedManyAsync(texts);
+
+    Console.WriteLine($"Model: {embeddings.Model}, dimensions: {embeddings.Dimensions}");
+    Console.WriteLine($"Question: {question}");
+    Console.WriteLine();
+    for (int i = 0; i < texts.Length; i++)
+        Console.WriteLine($"  {VectorMath.CosineSimilarity(questionVector, textVectors[i]):F3}  {texts[i]}");
+
+    return;
+}
 
 // List the models the toolkit supports
 Console.WriteLine("Supported models:");
