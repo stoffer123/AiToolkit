@@ -1,0 +1,17 @@
+@*
+    A verbatim quote from a source, shown in a box of its own with its reference below,
+    so the reader can tell the source's own words from text written around it.
+*@
+
+<MudPaper Outlined="true" Class="pa-3 mb-2">
+    <MudText Typo="Typo.body2" Style="white-space: pre-wrap; font-style: italic;">@Text</MudText>
+    <MudText Typo="Typo.caption" Class="mt-2 d-block mud-text-secondary">@Reference</MudText>
+</MudPaper>
+
+@code {
+    /// <summary>The quoted text, shown exactly as given.</summary>
+    [Parameter, EditorRequired] public string Text { get; set; } = "";
+
+    /// <summary>Where the text comes from, for example "§ 18, stk. 3 · side 12".</summary>
+    [Parameter, EditorRequired] public string Reference { get; set; } = "";
+}

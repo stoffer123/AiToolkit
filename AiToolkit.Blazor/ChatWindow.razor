@@ -1,0 +1,158 @@
+@typeparam TReply
+@implements IDisposable
+
+@*
+    A chat window for question-and-answer apps: each question is sent on its own through Send,
+    and the reply is drawn with ReplyTemplate. The reply can be any type, for example a structured
+    answer with citations, so the window does not decide what a reply looks like.
+*@
+
+<MudPaper Outlined="true" Class="d-flex flex-column" Style="height: 65vh;">
+
+    @* column-reverse keeps the scroll at the bottom automatically, without JavaScript *@
+    <div class="pa-4" style="flex: 1; overflow-y: auto; display: flex; flex-direction: column-reverse;">
+        <div>
+            @if (_exchanges.Count == 0 && !_sending)
+            {
+                <MudText Typo="Typo.body2" Align="Align.Center" Class="mt-4 mud-text-secondary">
+                    @EmptyText
+                </MudText>
+            }
+
+            @foreach (var (question, reply) in _exchanges)
+            {
+                <div class="d-flex mb-3 justify-end">
+                    <MudPaper Elevation="0" Class="pa-3" Style="@BubbleStyle(isUser: true)">
+                        <MudText Typo="Typo.body1" Style="white-space: pre-wrap;">@question</MudText>
+                    </MudPaper>
+                </div>
+                <div class="d-flex mb-3 justify-start">
+                    <MudPaper Elevation="0" Class="pa-3" Style="@BubbleStyle(isUser: false)">
+                        @ReplyTemplate(reply)
+                    </MudPaper>
+                </div>
+            }
+
+            @if (_sending)
+            {
+                <div class="d-flex mb-3 justify-end">
+                    <MudPaper Elevation="0" Class="pa-3" Style="@BubbleStyle(isUser: true)">
+                        <MudText Typo="Typo.body1" Style="white-space: pre-wrap;">@_pendingQuestion</MudText>
+                    </MudPaper>
+                </div>
+                <div class="d-flex mb-3 justify-start">
+                    <MudPaper Elevation="0" Class="pa-3 d-flex align-center gap-2" Style="@BubbleStyle(isUser: false)">
+                        <MudProgressCircular Size="Size.Small" Indeterminate="true" />
+                        <MudText Typo="Typo.body2">Finder svaret...</MudText>
+                    </MudPaper>
+                </div>
+            }
+        </div>
+    </div>
+
+    @if (_error is not null)
+    {
+        <MudAlert Severity="Severity.Error" Dense="true" Class="mx-2"
+                  ShowCloseIcon="true" CloseIconClicked="@(() => _error = null)">
+            @_error
+        </MudAlert>
+    }
+
+    <div class="d-flex align-center gap-2 pa-2">
+        <MudTextField @bind-Value="_input" Placeholder="Skriv dit spørgsmål..."
+                      Variant="Variant.Outlined" Margin="Margin.Dense" Immediate="true"
+                      Disabled="@_sending" OnKeyUp="OnKeyUp" Class="flex-grow-1" />
+
+        @if (_sending)
+        {
+            <MudIconButton Icon="@Icons.Material.Filled.Stop" Color="Color.Error"
+                           OnClick="Stop" aria-label="Stop" />
+        }
+        else
+        {
+            <MudIconButton Icon="@Icons.Material.Filled.Send" Color="Color.Primary"
+                           Disabled="@string.IsNullOrWhiteSpace(_input)"
+                           OnClick="SendAsync" aria-label="Send" />
+        }
+
+        <MudIconButton Icon="@Icons.Material.Filled.DeleteSweep"
+                       Disabled="@(_sending || _exchanges.Count == 0)"
+                       OnClick="Clear" aria-label="Ryd" />
+    </div>
+</MudPaper>
+
+@code {
+    /// <summary>Sends one question and returns the reply. Each question is sent on its own, without history.</summary>
+    [Parameter, EditorRequired] public Func<string, CancellationToken, Task<TReply>> Send { get; set; } = default!;
+
+    /// <summary>Draws a reply inside the reply bubble.</summary>
+    [Parameter, EditorRequired] public RenderFragment<TReply> ReplyTemplate { get; set; } = default!;
+
+    /// <summary>Text shown before the first question.</summary>
+    [Parameter] public string EmptyText { get; set; } = "Stil et spørgsmål for at komme i gang.";
+
+    private readonly List<(string Question, TReply Reply)> _exchanges = [];
+    private string _input = "";
+    private string _pendingQuestion = "";
+    private string? _error;
+    private bool _sending;
+    private CancellationTokenSource? _cts;
+
+    private static string BubbleStyle(bool isUser) =>
+        "border-radius: 12px; " +
+        (isUser
+            ? "max-width: 75%; background: var(--mud-palette-primary); color: var(--mud-palette-primary-text);"
+            : "max-width: 90%; background: var(--mud-palette-background-gray);");
+
+    private async Task OnKeyUp(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+            await SendAsync();
+    }
+
+    private async Task SendAsync()
+    {
+        if (_sending || string.IsNullOrWhiteSpace(_input))
+            return;
+
+        string question = _input.Trim();
+        _input = "";
+        _pendingQuestion = question;
+        _sending = true;
+        _error = null;
+        _cts = new CancellationTokenSource();
+
+        try
+        {
+            TReply reply = await Send(question, _cts.Token);
+            _exchanges.Add((question, reply));
+        }
+        catch (OperationCanceledException)
+        {
+            _input = question; // the user stopped the reply, so the question can be edited and sent again
+        }
+        catch (Exception ex)
+        {
+            _error = $"Noget gik galt: {ex.Message}";
+            _input = question; // give the question back so it can be sent again
+        }
+        finally
+        {
+            _sending = false;
+            _cts?.Dispose();
+            _cts = null;
+        }
+    }
+
+    /// <summary>Cancels the reply that is currently being fetched.</summary>
+    private void Stop() => _cts?.Cancel();
+
+    /// <summary>Cancels a running reply when the user leaves the page.</summary>
+    public void Dispose() => _cts?.Cancel();
+
+    private void Clear()
+    {
+        _exchanges.Clear();
+        _error = null;
+    }
+}
