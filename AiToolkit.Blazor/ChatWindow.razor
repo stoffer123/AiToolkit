@@ -82,11 +82,17 @@
 </MudPaper>
 
 @code {
-    /// <summary>Sends one question and returns the reply. Each question is sent on its own, without history.</summary>
+    /// <summary>
+    /// Sends one question and returns the reply. The window keeps no history for the caller; a caller that needs the
+    /// conversation keeps it itself and resets it in <see cref="OnClear"/>.
+    /// </summary>
     [Parameter, EditorRequired] public Func<string, CancellationToken, Task<TReply>> Send { get; set; } = default!;
 
     /// <summary>Draws a reply inside the reply bubble.</summary>
     [Parameter, EditorRequired] public RenderFragment<TReply> ReplyTemplate { get; set; } = default!;
+
+    /// <summary>Raised when the user clears the chat, so the caller can forget its own conversation too.</summary>
+    [Parameter] public EventCallback OnClear { get; set; }
 
     /// <summary>Text shown before the first question.</summary>
     [Parameter] public string EmptyText { get; set; } = "Stil et spørgsmål for at komme i gang.";
@@ -150,9 +156,10 @@
     /// <summary>Cancels a running reply when the user leaves the page.</summary>
     public void Dispose() => _cts?.Cancel();
 
-    private void Clear()
+    private async Task Clear()
     {
         _exchanges.Clear();
         _error = null;
+        await OnClear.InvokeAsync();
     }
 }
